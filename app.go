@@ -24,6 +24,7 @@ const (
 	flowLifetime    = 10 * time.Minute
 	sessionLifetime = 12 * time.Hour
 	flowCookie      = "yanqi_flow"
+	popupCookie     = "yanqi_popup"
 	sessionCookie   = "yanqi_session"
 )
 
@@ -47,6 +48,9 @@ var navigationJS string
 
 //go:embed web/login.js
 var loginJS string
+
+//go:embed web/login-complete.js
+var loginCompleteJS string
 
 //go:embed web/wallpaper.webp
 var eventWallpaper []byte
@@ -153,6 +157,10 @@ func newApp(cfg config, db *sql.DB) *app {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		_, _ = io.WriteString(w, loginJS)
 	})
+	a.mux.HandleFunc("GET /login-complete.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = io.WriteString(w, loginCompleteJS)
+	})
 	a.mux.HandleFunc("GET /wallpaper.webp", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/webp")
 		_, _ = w.Write(eventWallpaper)
@@ -192,6 +200,7 @@ func newApp(cfg config, db *sql.DB) *app {
 		http: a.http, bangumiURL: "https://api.bgm.tv", vndbURL: "https://api.vndb.org/kana",
 	}
 	a.mux.HandleFunc("GET /api/catalog/search", a.searchCatalog)
+	a.mux.HandleFunc("GET /api/catalog/bangumi-cover", a.getBangumiCover)
 	a.mux.HandleFunc("GET /api/catalog/works/{source}/{id}", a.catalogWorkDetails)
 	a.mux.HandleFunc("POST /api/catalog/import", a.importCatalogWork)
 	a.mux.HandleFunc("GET /api/nomination/draft", a.getNominationDraft)
@@ -334,6 +343,9 @@ func (a *app) beginLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setCookie(w, flowCookie, browser, flowLifetime)
+	if r.URL.Path == "/auth/qq" && r.URL.Query().Get("popup") == "1" {
+		a.setCookie(w, popupCookie, state, flowLifetime)
+	}
 	challenge := sha256.Sum256([]byte(verifier))
 	query := url.Values{
 		"client_id": {a.cfg.clientID}, "redirect_uri": {a.cfg.publicOrigin + callbackPath},
@@ -373,6 +385,10 @@ func (a *app) finishLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setCookie(w, flowCookie, "", -1)
+	popup := a.readCookie(r, popupCookie) == state
+	if popup {
+		a.setCookie(w, popupCookie, "", -1)
+	}
 	switch query.Get("error") {
 	case "access_denied":
 		http.Redirect(w, r, "/?login=cancelled", http.StatusSeeOther)
@@ -403,6 +419,12 @@ func (a *app) finishLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setCookie(w, sessionCookie, token, sessionLifetime)
+	if popup {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = io.WriteString(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>授权完成 · 十二盐器</title><link rel="stylesheet" href="/styles.css"><script src="/login-complete.js" defer></script><main class="login-complete"><h1>授权完成</h1><p>正在返回十二盐器。</p><a href="/dashboard" class="button">进入活动中控</a></main></html>`)
+		return
+	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

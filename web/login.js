@@ -1,128 +1,132 @@
 "use strict";
 
-const loginStatus = document.querySelector("#login-status");
-
-// 登录成功后弹窗里已经是中控页：先让弹窗撑满成整页，并在 iframe 里播完入场动画，
-// 再跳转。这样跳转前后画面一致，不会出现"刷新一下"的生硬感。
-function leaveToDashboard() {
+(() => {
   const dialog = document.querySelector("#vnf-dialog");
   const frame = document.querySelector("#vnf-frame");
-  const expanding = Boolean(dialog && dialog.open && frame && !frame.hidden);
-  if (!expanding) {
-    window.location.replace("/");
-    return;
+  const title = document.querySelector("#vnf-dialog-title");
+  const panel = document.querySelector("#login-window-panel");
+  const guide = document.querySelector("#login-window-guide");
+  const status = document.querySelector("#login-window-status");
+  const continueLink = document.querySelector("#continue-login");
+  const compact = matchMedia("(max-width: 640px), (pointer: coarse)");
+  let popup;
+  let timer;
+  let deadline = 0;
+  let checking = false;
+  let leaving = false;
+
+  function stopWatching() {
+    clearTimeout(timer);
+    deadline = 0;
+    if (popup && !popup.closed) popup.close();
+    popup = undefined;
   }
-  document.documentElement.classList.add("is-leaving");
-  try {
-    const doc = frame && frame.contentDocument;
-    if (doc && doc.documentElement) {
-      doc.documentElement.classList.add("is-arriving");
-      // 冻结壁纸的循环推近，避免跳转前后画面跳一下
-      const freeze = doc.createElement("style");
-      freeze.textContent = ".event-art img{animation:none !important;scale:1.05 !important}";
-      doc.head.append(freeze);
+
+  function complete() {
+    if (leaving) return;
+    leaving = true;
+    stopWatching();
+    location.replace("/dashboard");
+  }
+
+  function checkFrameStatus(target) {
+    try {
+      const url = new URL(target.location.href);
+      if (url.origin === location.origin) {
+        const outcome = url.searchParams.get("login");
+        if (outcome === "cancelled") return "已取消授权，可以重新登录。";
+        if (outcome) return "暂时无法完成登录，请重试。";
+      }
+    } catch {
+      // OAuth pages on another origin cannot be read.
     }
-  } catch (error) {
-    // iframe 还不可访问时直接按原节奏跳转
+    return "";
   }
-  setTimeout(() => window.location.replace("/"), 1350);
-}
-let signInWindow;
-let checkTimer;
-const vnfDialog = document.querySelector("#vnf-dialog");
-const vnfFrame = document.querySelector("#vnf-frame");
-const vnfDialogTitle = document.querySelector("#vnf-dialog-title");
-const popupLink = vnfDialog.querySelector("[data-home-login]");
-const popupStatus = vnfDialog.querySelector("#login-window-status") || loginStatus;
-const embedded = vnfDialog.dataset.embedded === "true";
-for (const link of document.querySelectorAll("#open-vnf, #open-qq")) {
-  link.addEventListener("click", (event) => {
+
+  async function checkSession() {
+    if (checking || leaving || !dialog.open) return;
+    checking = true;
+    clearTimeout(timer);
+    try {
+      const response = await fetch("/api/session", { cache: "no-store" });
+      if (response.ok && (await response.json()).logged_in) {
+        complete();
+        return;
+      }
+      const message = checkFrameStatus(popup || frame.contentWindow);
+      if (message) {
+        status.textContent = message;
+        stopWatching();
+      }
+    } catch {
+      // The next poll or focus event can recover from a temporary connection issue.
+    } finally {
+      checking = false;
+      if (deadline && !leaving && dialog.open) {
+        if (Date.now() < deadline) timer = setTimeout(checkSession, document.hidden ? 3000 : 1200);
+        else {
+          stopWatching();
+          status.textContent = "授权等待已超时，请重新发起登录。";
+        }
+      }
+    }
+  }
+
+  for (const link of document.querySelectorAll("#open-vnf, #open-qq")) {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      stopWatching();
+      const qq = link.id === "open-qq";
+      const embedded = !qq && dialog.dataset.embedded === "true";
+      title.textContent = qq ? "QQ 登录" : "VNF 账号登录";
+      status.textContent = "";
+      panel.hidden = embedded;
+      frame.hidden = !embedded;
+      continueLink.href = link.href;
+      guide.textContent = compact.matches
+        ? "完成授权后，会回到十二盐器活动中控。"
+        : "授权完成后，登录窗口会关闭，你可以继续在这里使用十二盐器。";
+      dialog.showModal();
+      if (embedded) frame.src = link.href;
+      else continueLink.focus({ preventScroll: true });
+    });
+  }
+
+  continueLink.addEventListener("click", (event) => {
+    if (compact.matches) return;
     event.preventDefault();
-    const qq = link.id === "open-qq";
-    vnfDialogTitle.textContent = qq ? "QQ 登录" : "VNF 账号登录";
-    vnfFrame.title = qq ? "QQ 授权登录" : "VNF 账号登录";
-    vnfFrame.classList.toggle("qq-frame", qq);
-    vnfDialog.showModal();
-    if (embedded) {
-      vnfFrame.src = link.href;
-    } else {
-      popupLink.href = link.href;
-      popupStatus.textContent = "";
-      popupLink.focus({ preventScroll: true });
+    stopWatching();
+    const target = new URL(continueLink.href);
+    const opened = window.open("about:blank", "_blank", "popup,width=520,height=680");
+    if (!opened) {
+      location.assign(target.href);
+      return;
     }
+    opened.opener = null;
+    if (target.pathname === "/auth/qq") target.searchParams.set("popup", "1");
+    popup = opened;
+    deadline = Date.now() + 10 * 60 * 1000;
+    opened.location.replace(target.href);
+    status.textContent = "正在等待授权完成…";
+    checkSession();
   });
-}
-vnfDialog.addEventListener("close", async () => {
-  if (!embedded) {
-    stopChecking();
-    return;
-  }
-  // Keep the embedded page visible during the exit transition.
-  await Promise.allSettled(vnfDialog.getAnimations().map((animation) => animation.finished));
-  if (!vnfDialog.open) vnfFrame.src = "about:blank";
-});
-vnfFrame.addEventListener("load", async () => {
-  if (!embedded || !vnfDialog.open) return;
-  try {
-    const response = await fetch("/api/session", { cache: "no-store" });
-    if (response.ok && (await response.json()).logged_in) leaveToDashboard();
-  } catch {
-    loginStatus.textContent = "暂时无法检查登录状态，请重试。";
-  }
-});
 
-function stopChecking() {
-  clearTimeout(checkTimer);
-  if (signInWindow && !signInWindow.closed) signInWindow.close();
-  signInWindow = undefined;
-}
-
-async function checkLogin(popup) {
-  if (signInWindow !== popup) return;
-  try {
-    const response = await fetch("/api/session", { cache: "no-store" });
-    if (response.ok && (await response.json()).logged_in) {
-      if (signInWindow !== popup) return;
-      stopChecking();
-      leaveToDashboard();
-      return;
-    }
-  } catch {
-    // A transient network failure can be retried while the login window is open.
-  }
-  if (signInWindow !== popup) return;
-  if (popup.closed) {
-    stopChecking();
-    popupStatus.textContent = "登录窗口已关闭，可以重试。";
-    return;
-  }
-  try {
-    const result = new URL(popup.location.href);
-    const status = result.origin === location.origin && result.searchParams.get("login");
-    if (status) {
-      stopChecking();
-      popupStatus.textContent = status === "cancelled" ? "已取消授权。" : "暂时无法完成登录，请重试。";
-      return;
-    }
-  } catch {
-    // The login window is on VNF or QQ until authorization returns.
-  }
-  checkTimer = setTimeout(() => checkLogin(popup), 900);
-}
-
-for (const link of document.querySelectorAll("[data-home-login]")) {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    stopChecking();
-    const popup = window.open("about:blank", "_blank", "popup,width=520,height=680");
-    if (!popup) {
-      popupStatus.textContent = "浏览器拦截了登录窗口，请允许弹出窗口后重试。";
-      return;
-    }
-    popup.opener = null;
-    signInWindow = popup;
-    popup.location.replace(link.href);
-    popupStatus.textContent = "请在登录窗口完成授权。";
-    checkTimer = setTimeout(() => checkLogin(popup), 900);
+  frame.addEventListener("load", () => {
+    if (!frame.hidden) checkSession();
   });
-}
+  dialog.addEventListener("close", () => {
+    stopWatching();
+    frame.hidden = true;
+    frame.src = "about:blank";
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkSession();
+  });
+  window.addEventListener("focus", checkSession);
+  if ("BroadcastChannel" in window) {
+    const channel = new BroadcastChannel("yanqi-login");
+    channel.addEventListener("message", ({ data }) => {
+      if (data === "session-changed") checkSession();
+    });
+  }
+})();

@@ -32,13 +32,8 @@
       cover.className = "pool-cover";
       cover.setAttribute("aria-hidden", "true");
       if (work.cover_url) {
-        const image = document.createElement("img");
-        image.alt = "";
-        image.loading = "lazy";
-        image.referrerPolicy = "no-referrer";
-        image.addEventListener("error", () => image.remove(), { once: true });
-        image.src = work.cover_url;
-        cover.append(image);
+        const image = catalogCoverImage(work);
+        if (image) cover.append(image);
       }
 
       const text = document.createElement("div");

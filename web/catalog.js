@@ -148,13 +148,8 @@ function workCard(work, action) {
   const cover = element("div", "work-cover", "暂无封面");
   cover.setAttribute("aria-hidden", "true");
   if (work.cover_url) {
-    const image = element("img");
-    image.alt = "";
-    image.loading = "lazy";
-    image.referrerPolicy = "no-referrer";
-    image.addEventListener("error", () => image.remove(), { once: true });
-    image.src = work.cover_url;
-    cover.append(image);
+    const image = catalogCoverImage(work);
+    if (image) cover.append(image);
   }
   const description = element("div");
   const title = element("h3", "work-title");

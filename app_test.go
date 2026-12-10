@@ -54,29 +54,47 @@ func TestVNFLoginKeepsLocalMemberAndSession(t *testing.T) {
 		a.ServeHTTP(response, req)
 		return response
 	}
-	start := func() (url.Values, *http.Cookie) {
-		response := request(http.MethodGet, "/auth/vnf", "")
+	start := func(qqPopup bool) (url.Values, []*http.Cookie) {
+		entry := "/auth/vnf"
+		if qqPopup {
+			entry = "/auth/qq?popup=1"
+		}
+		response := request(http.MethodGet, entry, "")
 		target, err := url.Parse(response.Header().Get("Location"))
 		cookies := response.Result().Cookies()
-		if err != nil || response.Code != http.StatusSeeOther || target.Path != authorizePath || len(cookies) != 1 {
+		if err != nil || response.Code != http.StatusSeeOther {
 			t.Fatalf("authorization did not start: %d, %v", response.Code, err)
 		}
+		if qqPopup {
+			if target.Path != "/api/auth.php" || target.Query().Get("action") != "qq_auth" || len(cookies) != 2 {
+				t.Fatalf("QQ authorization did not start: %s", target.Path)
+			}
+			target, err = url.Parse(issuer + "/" + target.Query().Get("return_to"))
+		}
+		if err != nil || target.Path != authorizePath {
+			t.Fatalf("unexpected VNF authorization path: %v, %v", target, err)
+		}
 		challenge.Store(target.Query().Get("code_challenge"))
-		return url.Values{"iss": {issuer}, "state": {target.Query().Get("state")}, "code": {strings.Repeat("A", 43)}}, cookies[0]
+		return url.Values{"iss": {issuer}, "state": {target.Query().Get("state")}, "code": {strings.Repeat("A", 43)}}, cookies
 	}
 	var sessionCookie1, sessionCookie2 *http.Cookie
 	for i := 0; i < 2; i++ {
-		query, flow := start()
+		qqPopup := i == 1
+		query, flow := start(qqPopup)
 		path := callbackPath + "?" + query.Encode()
 		if fail := request(http.MethodGet, path, ""); fail.Header().Get("Location") != "/?login=expired" {
 			t.Fatal("callback without the initiating browser cookie was accepted")
 		}
-		cookies := []*http.Cookie{flow}
+		cookies := append([]*http.Cookie(nil), flow...)
 		if sessionCookie1 != nil {
 			cookies = append(cookies, sessionCookie1)
 		}
 		done := request(http.MethodGet, path, "", cookies...)
-		if done.Header().Get("Location") != "/" {
+		if qqPopup {
+			if done.Code != http.StatusOK || !strings.Contains(done.Body.String(), "/login-complete.js") {
+				t.Fatalf("popup callback did not show the completion page: %d", done.Code)
+			}
+		} else if done.Header().Get("Location") != "/" {
 			t.Fatalf("callback failed: %d %q", done.Code, done.Header().Get("Location"))
 		}
 		for _, cookie := range done.Result().Cookies() {
@@ -88,7 +106,7 @@ func TestVNFLoginKeepsLocalMemberAndSession(t *testing.T) {
 				}
 			}
 		}
-		if replay := request(http.MethodGet, path, "", flow); replay.Header().Get("Location") != "/?login=expired" {
+		if replay := request(http.MethodGet, path, "", flow...); replay.Header().Get("Location") != "/?login=expired" {
 			t.Fatal("callback replay was accepted")
 		}
 	}

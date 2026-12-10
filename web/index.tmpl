@@ -244,7 +244,7 @@
         <p class="event-lead">视觉小说评选 · 提名已开放</p>
         <div class="home-login-options">
           <a href="/auth/vnf{{if .EmbeddedLogin}}?embedded=1{{end}}" class="button" id="open-vnf">VNF 账号登录 <span aria-hidden="true">↗</span></a>
-          <a href="/auth/qq{{if .EmbeddedLogin}}?embedded=1{{end}}" class="button outline" id="open-qq">QQ 登录 <span aria-hidden="true">↗</span></a>
+          <a href="/auth/qq" class="button outline" id="open-qq">QQ 登录 <span aria-hidden="true">↗</span></a>
         </div>
         <p class="event-login-status" id="login-status" role="status"></p>
         {{if .Status}}<p class="status" role="status">{{.Status}}</p>{{end}}
@@ -255,12 +255,12 @@
   <dialog id="vnf-dialog" class="login-dialog" aria-labelledby="vnf-dialog-title" data-embedded="{{.EmbeddedLogin}}">
     <form method="dialog" class="login-dialog-close"><button aria-label="关闭登录弹窗">×</button></form>
     <h2 id="vnf-dialog-title">VNF 账号登录</h2>
-    <iframe id="vnf-frame" title="VNF 账号登录" class="login-frame"{{if not .EmbeddedLogin}} hidden{{end}}></iframe>
-    {{if not .EmbeddedLogin}}
-    <p class="login-popup-guide">授权将在单独的窗口中完成，完成后会自动进入活动中控。</p>
-    <a href="/auth/vnf" class="button" data-home-login>打开授权窗口 <span aria-hidden="true">↗</span></a>
+    <iframe id="vnf-frame" title="VNF 账号登录" class="login-frame" hidden></iframe>
+    <div id="login-window-panel" hidden>
+      <p class="login-popup-guide" id="login-window-guide"></p>
+      <a href="/auth/qq" class="button" id="continue-login">继续授权 <span aria-hidden="true">↗</span></a>
+    </div>
     <p class="status" id="login-window-status" role="status"></p>
-    {{end}}
   </dialog>
   {{end}}
 

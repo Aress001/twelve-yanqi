@@ -1,5 +1,31 @@
 "use strict";
 
+function catalogCoverImage(work, lazy = true) {
+  const image = new Image();
+  image.alt = "";
+  if (lazy) image.loading = "lazy";
+  image.referrerPolicy = "no-referrer";
+  let sourceURL;
+  try {
+    sourceURL = new URL(work.cover_url);
+  } catch {
+    return null;
+  }
+  const direct = sourceURL.href;
+  const useSiteCover = work.source === "bangumi" && sourceURL.origin === "https://lain.bgm.tv";
+  let retried = !useSiteCover;
+  image.addEventListener("error", () => {
+    if (retried) {
+      image.remove();
+      return;
+    }
+    retried = true;
+    image.src = direct;
+  });
+  image.src = useSiteCover ? "/api/catalog/bangumi-cover?path=" + encodeURIComponent(sourceURL.pathname) : direct;
+  return image;
+}
+
 function workDetailsTrigger(work) {
   const button = document.createElement("button");
   button.type = "button";
@@ -47,12 +73,8 @@ function workDetailsTrigger(work) {
       cover.dataset.url = work.cover_url || "";
       cover.textContent = "暂无封面";
       if (work.cover_url) {
-        const image = new Image();
-        image.alt = "";
-        image.referrerPolicy = "no-referrer";
-        image.addEventListener("error", () => image.remove(), { once: true });
-        image.src = work.cover_url;
-        cover.append(image);
+        const image = catalogCoverImage(work, false);
+        if (image) cover.append(image);
       }
     }
 

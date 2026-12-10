@@ -7,11 +7,37 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"time"
 )
 
 const nominationArtLimit = 4 << 20
+
+var bangumiCoverPath = regexp.MustCompile(`^(?:/r/(?:100|200|400|800))?(/pic/cover/l/[a-zA-Z0-9]{2}/[a-zA-Z0-9]{2}/[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp|gif))$`)
+
+func (a *app) getBangumiCover(w http.ResponseWriter, r *http.Request) {
+	if !a.catalogSignedIn(w, r) {
+		return
+	}
+	path := r.URL.Query().Get("path")
+	if len(path) > 160 {
+		http.NotFound(w, r)
+		return
+	}
+	match := bangumiCoverPath.FindStringSubmatch(path)
+	if match == nil {
+		http.NotFound(w, r)
+		return
+	}
+	urls := []string{bangumiCoverOrigin + path}
+	fallback := match[1]
+	if path == fallback {
+		fallback = "/r/400" + fallback
+	}
+	urls = append(urls, bangumiCoverOrigin+fallback)
+	a.writeArtwork(w, r, urls, "private, max-age=3600")
+}
 
 func (a *app) getNominationArtwork(w http.ResponseWriter, r *http.Request) {
 	member, ok := a.catalogMember(w, r)
@@ -37,11 +63,19 @@ func (a *app) getNominationArtwork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	a.writeArtwork(w, r, nominationArtworkURLs(source, thumbnail, raw), "private, no-store")
+}
+
+func (a *app) writeArtwork(w http.ResponseWriter, r *http.Request, candidates []string, cacheControl string) {
+	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
 	defer cancel()
-	for _, candidate := range nominationArtworkURLs(source, thumbnail, raw) {
-		if data, contentType := a.readNominationArtwork(ctx, candidate); len(data) > 0 {
+	for _, candidate := range candidates {
+		attempt, done := context.WithTimeout(ctx, 2500*time.Millisecond)
+		data, contentType := a.readNominationArtwork(attempt, candidate)
+		done()
+		if len(data) > 0 {
 			w.Header().Set("Content-Type", contentType)
+			w.Header().Set("Cache-Control", cacheControl)
 			_, _ = w.Write(data)
 			return
 		}

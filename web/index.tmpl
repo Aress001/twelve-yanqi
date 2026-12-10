@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6f6">
+  <title>{{if .Current.Name}}{{.Current.Name}} · {{else if .SignedIn}}活动中控 · {{end}}十二盐器</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/motion.css">
+  <link rel="stylesheet" href="/pool.css">
+  {{if .Admin}}<link rel="stylesheet" href="/admin.css">{{end}}
+  {{if .SignedIn}}
+  <script src="/nomination-export.js" defer></script>
+  <script src="/work-details.js" defer></script>
+  <script src="/catalog.js" defer></script>
+  <script src="/navigation.js" defer></script>
+  <script src="/pool.js" defer></script>
+  {{else}}<script src="/login.js" defer></script>{{end}}
+  <script src="/motion.js" defer></script>
+  <script src="/wallpapers.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="{{if .SignedIn}}/dashboard{{else}}/{{end}}" class="brand-link">
+      <img src="/club-logo.png" alt="" width="46" height="46">
+      <span class="brand-text"><strong>十二盐器</strong><small>盐城工学院视觉小说同好会</small></span>
+    </a>
+    {{if .SignedIn}}
+    <div class="account">
+      {{if .Name}}<span class="account-name">{{.Name}}</span>{{end}}
+      <form action="/auth/logout" method="post">
+        <button type="submit" class="button outline compact">退出登录</button>
+      </form>
+    </div>
+    {{end}}
+  </header>
+
+  {{if .SignedIn}}
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <nav class="site-nav" aria-label="活动导航">
+        <a href="/dashboard"{{if eq .Path "/dashboard"}} aria-current="page"{{end}}>活动中控</a>
+        {{range .Stages}}
+        <a href="{{.Path}}"{{if eq $.Path .Path}} aria-current="page"{{end}}>
+          {{.Name}}{{if not .Open}}<span class="nav-state">未开放</span>{{end}}
+        </a>
+        {{if .Subtabs}}
+        <div class="site-subnav" data-subtabs>
+          {{range .Subtabs}}
+          <button type="button" class="site-subnav-item" data-subtab="{{.Key}}">{{.Name}}</button>
+          {{end}}
+        </div>
+        {{end}}
+        {{end}}
+      </nav>
+      {{if .Admin}}<a class="nav-admin" href="/admin">管理后台</a>{{end}}
+      <div class="subtab-popover" id="subtab-popover" role="menu" aria-label="提名视图">
+        <button type="button" role="menuitem" data-subtab="form" aria-current="true">提名表</button>
+        <button type="button" role="menuitem" data-subtab="pool" aria-current="false">实时提名池</button>
+      </div>
+    </aside>
+    <main class="workspace">
+      <div class="event-view" data-view="/dashboard" data-title="活动中控 · 十二盐器"{{if ne .Path "/dashboard"}} hidden{{end}}>
+      <section class="event-hero dashboard-hero" aria-labelledby="dashboard-title">
+        <div class="event-art"><img src="/wallpaper.webp" alt="" width="1600" height="900"{{if eq .Path "/dashboard"}} fetchpriority="high"{{else}} loading="lazy"{{end}}></div>
+        <div class="event-copy">
+          <p class="event-kicker">十二盐器</p>
+          <h1 id="dashboard-title" data-view-title tabindex="-1">活动中控</h1>
+          <p class="event-lead">当前开放提名，海选和投票尚未开放。</p>
+          <a href="/nomination" class="button">进入提名 <span aria-hidden="true">↗</span></a>
+        </div>
+        {{template "wallpaper-controls"}}
+      </section>
+      <section class="event-flow" aria-labelledby="flow-heading">
+        <h2 id="flow-heading">活动流程</h2>
+        <ol class="phase-grid">
+          {{range .Stages}}
+          <li>
+            <a class="phase-card{{if .Open}} phase-open{{end}}" href="{{.Path}}">
+              <div class="phase-summary">
+                <div>
+                  <span class="stage-state">{{.State}}</span>
+                  <h3>{{.Name}}</h3>
+                  <p>{{.Description}}</p>
+                </div>
+                <img class="phase-chibi" src="/chibi/{{.Chibi}}" alt="" width="256" height="256"{{if ne $.Path "/dashboard"}} loading="lazy"{{end}} decoding="async">
+              </div>
+              <span class="phase-action">{{if .Open}}进入阶段{{else}}查看阶段{{end}} <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          {{end}}
+        </ol>
+      </section>
+      </div>
+      {{range $index, $stage := .Stages}}
+      <div class="event-view" data-view="{{.Path}}" data-title="{{.Name}} · 十二盐器"{{if ne $.Path .Path}} hidden{{end}}>
+      {{if .Open}}
+      <section class="nomination" id="catalog" aria-labelledby="nomination-title">
+        <div data-motion-surface>
+        <header class="nomination-heading">
+          <a class="back-link" href="/dashboard"><span aria-hidden="true">←</span> 活动中控</a>
+          <div class="nomination-title">
+            <h1 id="nomination-title" data-view-title tabindex="-1">作品提名</h1>
+            <span class="stage-state active">{{.State}}</span>
+          </div>
+          <p>选择 3–12 部视觉小说，整理你的提名名单。</p>
+        </header>
+        <div class="nomination-layout">
+          <div class="nomination-discovery">
+            <form id="catalog-search" class="search-form" role="search" aria-label="搜索作品">
+              <label for="catalog-keyword">搜索作品</label>
+              <div class="search-entry">
+                <input id="catalog-keyword" name="q" type="search" placeholder="输入作品名或别名" maxlength="120" required>
+                <button class="button" type="submit">搜索 <span aria-hidden="true">↗</span></button>
+              </div>
+              <fieldset class="source-filter">
+                <legend>搜索来源</legend>
+                <label><input type="radio" name="source" value="all" checked><span>全部来源</span></label>
+                <label><input type="radio" name="source" value="bangumi"><span>Bangumi</span></label>
+                <label><input type="radio" name="source" value="vndb"><span>VNDB</span></label>
+              </fieldset>
+            </form>
+            <p id="catalog-status" class="catalog-status" role="status"></p>
+            <noscript><p>请启用 JavaScript 以使用作品搜索。</p></noscript>
+            <div id="catalog-results" class="catalog-results">
+              <div class="catalog-empty">
+                <span class="search-symbol" aria-hidden="true"></span>
+                <h2>从搜索一部作品开始</h2>
+                <p>可使用中文译名、原名或常用别名。</p>
+              </div>
+            </div>
+          </div>
+          <dialog class="selected-panel" id="selected-works" aria-labelledby="selection-title" open>
+            <header class="selected-heading">
+              <h2 id="selection-title" tabindex="-1">提名名单</h2>
+              <div class="selected-total"><strong id="selection-count">—</strong><span> / 12 部</span></div>
+            </header>
+            <div class="selection-feedback">
+              <div id="selection-meter" class="selection-meter" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <p id="selection-hint" hidden></p>
+              <div class="draft-sync-row">
+                <p class="draft-sync" id="draft-sync" role="status" data-state="pending">正在读取名单</p>
+                <button type="button" class="button outline compact" id="retry-draft" hidden>重试同步</button>
+              </div>
+              <p class="draft-error" id="draft-error" hidden></p>
+            </div>
+            <div class="selection-content">
+              <p class="selection-empty" id="selection-empty" hidden>名单还是空的。<br>搜索后点击「加入名单」。</p>
+              <ul id="selection-list" class="work-list"></ul>
+            </div>
+            <footer class="selection-footer">
+              <p id="export-hint">名单自动保存。选满 3 部后可导出分享图。</p>
+              <button type="button" class="button nomination-export" id="export-nomination" aria-describedby="export-hint" aria-haspopup="dialog" disabled>导出 PNG <span aria-hidden="true">↗</span></button>
+              <form method="dialog"><button type="submit" class="button outline">返回选作品</button></form>
+            </footer>
+          </dialog>
+        </div>
+        <div class="pool" id="nomination-pool" role="tabpanel" aria-label="实时提名池">
+          <div class="pool-head">
+            <h2>实时提名池</h2>
+            <p class="pool-meta">已有 <strong id="pool-total">—</strong> 部作品被提名</p>
+          </div>
+          <ul class="pool-grid" id="pool-list"></ul>
+          <p class="pool-empty" id="pool-empty" hidden>还没有作品被提名。</p>
+          <p class="pool-error" id="pool-error" hidden>暂时无法读取提名池，请稍后重试。</p>
+        </div>
+        </div>
+        <div class="selection-dock" id="selection-dock" hidden>
+          <div><strong>提名名单</strong><span class="draft-sync" id="dock-sync" role="status" data-state="pending">正在读取名单</span></div>
+          <button type="button" class="button outline" id="open-selection" aria-haspopup="dialog" aria-controls="selected-works">
+            查看名单 <span id="dock-count">— / 12</span>
+          </button>
+        </div>
+        <p id="selection-status" class="selection-notice" role="status"></p>
+        <dialog class="work-details" id="work-details" aria-labelledby="work-details-title">
+          <header class="work-details-header">
+            <span class="work-details-source"></span>
+            <form method="dialog"><button class="poster-preview-close" aria-label="关闭作品详情" autofocus>×</button></form>
+          </header>
+          <div class="work-details-body">
+            <div class="work-details-intro">
+              <div class="work-details-cover" aria-hidden="true"></div>
+              <div>
+                <h2 id="work-details-title"></h2>
+                <p class="work-details-original" hidden></p>
+                <dl class="work-details-fields" hidden></dl>
+              </div>
+            </div>
+            <p class="work-details-status" role="status"></p>
+            <button class="button outline compact work-details-retry" type="button" hidden>重试</button>
+            <section class="work-details-summary" hidden>
+              <h3>作品简介</h3>
+              <p></p>
+            </section>
+          </div>
+          <footer class="work-details-footer">
+            <a class="button outline work-details-link" target="_blank" rel="noopener noreferrer">查看来源条目 ↗</a>
+          </footer>
+        </dialog>
+        <dialog class="poster-preview" id="nomination-preview" aria-labelledby="nomination-preview-title" data-account-name="{{$.Name}}">
+          <header class="poster-preview-header">
+            <h2 id="nomination-preview-title">提名海报预览</h2>
+            <form method="dialog"><button class="poster-preview-close" aria-label="关闭海报预览">×</button></form>
+          </header>
+          <div class="poster-preview-body">
+            <p class="poster-preview-status" id="nomination-preview-status" role="status">正在生成海报预览…</p>
+            <div class="poster-preview-image" id="nomination-preview-image"></div>
+          </div>
+          <footer class="poster-preview-actions">
+            <form method="dialog"><button class="button outline">取消</button></form>
+            <a class="button" id="confirm-nomination-export" download="十二盐器-提名名单.png" hidden>确认导出 PNG <span aria-hidden="true">↓</span></a>
+          </footer>
+        </dialog>
+      </section>
+      {{else}}
+      <section class="stage-header" aria-labelledby="stage-title-{{$index}}">
+        <a class="back-link" href="/dashboard"><span aria-hidden="true">←</span> 返回活动中控</a>
+        <div class="stage-heading">
+          <h1 id="stage-title-{{$index}}" data-view-title tabindex="-1">{{.Name}}</h1>
+          <span class="stage-state">{{.State}}</span>
+        </div>
+        <p>{{.Description}}</p>
+      </section>
+      <section class="closed-panel" aria-labelledby="closed-title-{{$index}}">
+        <h2 id="closed-title-{{$index}}">当前可参与提名</h2>
+        <p>你可以在提名页搜索作品并整理名单。</p>
+        <a href="/nomination" class="button">进入提名 <span aria-hidden="true">↗</span></a>
+      </section>
+      {{end}}
+      </div>
+      {{end}}
+    </main>
+  </div>
+  {{else}}
+  <main class="guest-home">
+    <section class="event-hero guest-hero" aria-labelledby="page-title">
+      <div class="event-art"><img src="/wallpaper.webp" alt="" width="1600" height="900" fetchpriority="high"></div>
+      <div class="event-copy">
+        <p class="event-kicker">盐城工学院视觉小说同好会</p>
+        <h1 id="page-title">十二盐器</h1>
+        <p class="event-lead">视觉小说评选 · 提名已开放</p>
+        <div class="home-login-options">
+          <a href="/auth/vnf{{if .EmbeddedLogin}}?embedded=1{{end}}" class="button" id="open-vnf">VNF 账号登录 <span aria-hidden="true">↗</span></a>
+          <a href="/auth/qq{{if .EmbeddedLogin}}?embedded=1{{end}}" class="button outline" id="open-qq">QQ 登录 <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="event-login-status" id="login-status" role="status"></p>
+        {{if .Status}}<p class="status" role="status">{{.Status}}</p>{{end}}
+      </div>
+      {{template "wallpaper-controls"}}
+    </section>
+  </main>
+  <dialog id="vnf-dialog" class="login-dialog" aria-labelledby="vnf-dialog-title" data-embedded="{{.EmbeddedLogin}}">
+    <form method="dialog" class="login-dialog-close"><button aria-label="关闭登录弹窗">×</button></form>
+    <h2 id="vnf-dialog-title">VNF 账号登录</h2>
+    <iframe id="vnf-frame" title="VNF 账号登录" class="login-frame"{{if not .EmbeddedLogin}} hidden{{end}}></iframe>
+    {{if not .EmbeddedLogin}}
+    <p class="login-popup-guide">授权将在单独的窗口中完成，完成后会自动进入活动中控。</p>
+    <a href="/auth/vnf" class="button" data-home-login>打开授权窗口 <span aria-hidden="true">↗</span></a>
+    <p class="status" id="login-window-status" role="status"></p>
+    {{end}}
+  </dialog>
+  {{end}}
+
+  <footer class="site-footer"><span>十二盐器</span><span>盐城工学院视觉小说同好会</span></footer>
+</body>
+</html>
+{{define "wallpaper-controls"}}
+  <div class="wallpaper-controls">
+    <span class="wallpaper-credit">壁纸 · Re:LieF</span>
+    <button class="wallpaper-toggle" type="button" aria-label="暂停壁纸轮换" hidden>
+      <span aria-hidden="true">Ⅱ</span><span aria-hidden="true" hidden>▸</span>
+    </button>
+  </div>
+{{end}}

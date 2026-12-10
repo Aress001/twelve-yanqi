@@ -1,0 +1,223 @@
+/* 管理后台页面样式。依赖 styles.css 里的颜色、间距与字阶变量，页面需同时引入两者。 */
+
+.admin-main {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--edge);
+}
+
+.admin-heading { margin-bottom: var(--space-6); }
+.admin-heading h1 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.2;
+}
+.admin-note { color: var(--muted); font-size: var(--text-sm); }
+
+.admin-section { margin-top: var(--space-8); }
+.admin-section h2 { font-size: var(--text-xl); font-weight: 700; letter-spacing: .04em; }
+.admin-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.admin-stages { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.admin-stages li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.admin-stages strong { font-size: var(--text-md); }
+.admin-stage-note { color: var(--muted); font-size: var(--text-sm); }
+
+.admin-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+.admin-totals div { padding: var(--space-4); border: 1px solid var(--line); background: var(--surface); }
+.admin-totals dt { color: var(--muted); font-size: var(--text-sm); }
+.admin-totals dd {
+  margin: var(--space-1) 0 0;
+  color: var(--accent);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-table-wrap { overflow-x: auto; }
+.admin-table {
+  width: 100%;
+  min-width: 34rem;
+  border: 1px solid var(--line);
+  border-collapse: collapse;
+  background: var(--surface);
+}
+.admin-table th,
+.admin-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-size: var(--text-sm);
+}
+.admin-table thead th { background: var(--raised); color: var(--muted); font-size: var(--text-xs); letter-spacing: .06em; white-space: nowrap; }
+.admin-table tbody th { font-size: var(--text-base); font-weight: 700; }
+.admin-table tbody tr:last-child th,
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-sub { display: block; margin-top: var(--space-1); color: var(--muted); font-size: var(--text-2xs); font-weight: 400; }
+.admin-num { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-empty {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-6);
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 提名作品：按海报墙密集排布，标题压在封面里（沿用提名海报的色调与遮罩） */
+.admin-posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-poster {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, #414141, #707070);
+}
+.admin-poster.is-blank { background: repeating-linear-gradient(115deg, #414141 0 12px, #4c4c4c 12px 24px); }
+.admin-poster-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.admin-poster-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #15151500 30%, #151515f7 100%),
+    linear-gradient(90deg, #111111e0 0%, #11111170 45%, #11111108 100%);
+}
+.admin-poster-count {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: #151515cc;
+  color: #ededed;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+.admin-poster-count strong { color: #fff; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.admin-poster-copy { position: absolute; z-index: 2; inset: auto var(--space-2) var(--space-2); }
+.admin-poster-source {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ededed;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+.admin-poster-source i { flex: none; width: 14px; height: 2px; background: #ddd; }
+.admin-poster-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 2px;
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.25;
+  text-shadow: 0 1px 6px #151515a0;
+}
+.admin-poster-link { position: absolute; inset: 0; z-index: 3; }
+.admin-poster-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* 提名成员：每位成员一张卡，作品用缩略图墙而不是一长串文本 */
+.admin-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-member { padding: var(--space-3); border: 1px solid var(--line); background: var(--surface); }
+.admin-member-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.admin-member-name { font-size: var(--text-md); font-weight: 700; }
+.admin-member-count { color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+.admin-member-count strong { color: var(--accent); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.admin-member-works {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-thumb {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, #414141, #707070);
+}
+.admin-thumb.is-blank { background: repeating-linear-gradient(115deg, #414141 0 12px, #4c4c4c 12px 24px); }
+.admin-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.admin-thumb-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2px 3px;
+  background: #151515cc;
+  color: #fff;
+  font-size: var(--text-2xs);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.admin-member-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+
+/* 主站侧栏里的管理后台入口。放在 .site-nav 之外，移动端的鱼骨导航不受影响。 */
+.nav-admin {
+  display: block;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+.nav-admin:hover { border-color: var(--accent); }
+
+@media (max-width: 860px) {
+  .nav-admin { margin-top: var(--space-2); text-align: center; }
+}
+@media (max-width: 640px) {
+  .admin-table th,
+  .admin-table td { padding: var(--space-2) var(--space-3); }
+}

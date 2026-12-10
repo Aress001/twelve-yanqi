@@ -1,0 +1,176 @@
+/* 提名页二级视图：提名表 / 实时提名池。
+   桌面端放在侧栏对应阶段下面；移动端由鱼骨导航上的小弹窗切换。 */
+
+/* 二级项默认折叠，只有对应阶段处于当前视图时才展开 */
+.site-subnav {
+  display: grid;
+  gap: 2px;
+  max-height: 0;
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid transparent;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: max-height 300ms var(--ease-out), margin 300ms var(--ease-out), opacity 220ms var(--ease-out),
+    border-color 220ms var(--ease-out), visibility 0s linear 300ms;
+}
+.site-nav a[aria-current="page"] + .site-subnav {
+  max-height: 9rem;
+  margin: 2px 0 6px;
+  border-left-color: var(--line);
+  opacity: 1;
+  visibility: visible;
+  transition: max-height 300ms var(--ease-out), margin 300ms var(--ease-out), opacity 220ms var(--ease-out),
+    border-color 220ms var(--ease-out), visibility 0s;
+}
+.site-subnav-item {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.site-subnav-item:hover { background: var(--surface); color: var(--text); }
+.site-subnav-item[aria-current="true"] { background: var(--accent-surface); color: var(--accent); font-weight: 700; }
+.site-subnav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* 两个面板互斥显示，不去改 catalog.js 管理的 hidden 属性 */
+.nomination[data-subtab="pool"] .nomination-layout,
+.nomination[data-subtab="pool"] #selection-dock,
+.nomination[data-subtab="pool"] #selection-status { display: none; }
+.nomination[data-subtab="form"] .pool { display: none; }
+
+/* 面板切换过渡：先淡出当前面板，再淡入新面板 */
+.nomination-layout,
+.pool,
+#selection-dock,
+#selection-status {
+  transition: opacity 200ms var(--ease-in), transform 200ms var(--ease-in);
+}
+.is-panel-out .nomination-layout,
+.is-panel-out .pool,
+.is-panel-out #selection-dock,
+.is-panel-out #selection-status {
+  opacity: 0;
+  transform: translateY(-.5rem);
+}
+.is-panel-in .nomination-layout,
+.is-panel-in .pool,
+.is-panel-in #selection-dock,
+.is-panel-in #selection-status {
+  animation: fx-panel-in 380ms var(--ease-out) both;
+}
+@keyframes fx-panel-in {
+  from { opacity: 0; transform: translateY(.75rem); }
+}
+/* 提名池首次进入时卡片依次弹入，轮询刷新时不重播 */
+#pool-list.is-stagger .pool-card {
+  animation: fx-pool-card 460ms cubic-bezier(.34, 1.4, .64, 1) backwards;
+}
+@keyframes fx-pool-card {
+  from { opacity: 0; transform: translateY(.75rem) scale(.97); }
+}
+
+.pool-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+.pool-head h2 { font-size: var(--text-xl); font-weight: 700; letter-spacing: .04em; }
+.pool-meta { color: var(--muted); font-size: var(--text-sm); }
+.pool-meta strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pool-card {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.pool-cover { position: relative; width: 3rem; aspect-ratio: 3 / 4; overflow: hidden; background: var(--raised); }
+.pool-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pool-title { font-size: var(--text-sm); line-height: 1.35; overflow-wrap: anywhere; }
+.pool-source { margin-top: var(--space-1); color: var(--muted); font-size: var(--text-2xs); }
+.pool-empty, .pool-error { margin: 0; padding: var(--space-6); border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+.pool-error { color: var(--danger); border-color: var(--danger); }
+
+/* 移动端：从鱼骨导航的「提名」段冒出来的小弹窗 */
+.subtab-popover {
+  position: absolute;
+  z-index: 5;
+  min-width: 9.5rem;
+  padding: 3px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 .6rem 1.6rem #1112;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-.4rem) scale(.86);
+  transform-origin: var(--origin-x, 50%) 0;
+  transition: opacity 180ms var(--ease-out), transform 280ms cubic-bezier(.34, 1.56, .64, 1),
+    visibility 0s linear 280ms;
+}
+.subtab-popover.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition: opacity 180ms var(--ease-out), transform 280ms cubic-bezier(.34, 1.56, .64, 1), visibility 0s;
+}
+.subtab-popover button {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.subtab-popover button[aria-current="true"] { background: var(--accent-surface); color: var(--accent); font-weight: 700; }
+.subtab-popover button:hover { background: var(--raised); }
+.subtab-popover button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+@media (min-width: 861px) {
+  .subtab-popover { display: none; }
+}
+@media (max-width: 860px) {
+  .app-sidebar { position: relative; }
+  /* 移动端由鱼骨导航上的弹窗切换，侧栏里不再重复放二级项 */
+  .site-subnav { display: none; }
+}
+@media (max-width: 420px) {
+  .pool-card { grid-template-columns: 2.6rem minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2); }
+  .pool-cover { width: 2.6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtab-popover { transition: none; }
+  .nomination-layout,
+  .pool,
+  #selection-dock,
+  #selection-status { transition: none; }
+  .is-panel-in .nomination-layout,
+  .is-panel-in .pool,
+  .is-panel-in #selection-dock,
+  .is-panel-in #selection-status,
+  #pool-list.is-stagger .pool-card { animation: none; }
+}

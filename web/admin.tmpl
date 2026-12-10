@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6f6">
+  <title>管理后台 · 十二盐器</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/motion.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/motion.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="/dashboard" class="brand-link">
+      <img src="/club-logo.png" alt="" width="46" height="46">
+      <span class="brand-text"><strong>十二盐器</strong><small>盐城工学院视觉小说同好会</small></span>
+    </a>
+    <div class="account">
+      {{if .Name}}<span class="account-name">{{.Name}}</span>{{end}}
+      <form action="/auth/logout" method="post">
+        <button type="submit" class="button outline compact">退出登录</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <header class="admin-heading">
+      <a class="back-link" href="/dashboard"><span aria-hidden="true">←</span> 返回活动中控</a>
+      <h1>管理后台</h1>
+      <p class="admin-note">当前展示的是提名草稿数据，尚未提交或冻结。投票阶段未开放，暂无票数。</p>
+    </header>
+
+    <section class="admin-section" aria-labelledby="admin-stage-heading">
+      <h2 id="admin-stage-heading">活动阶段</h2>
+      <ul class="admin-stages">
+        {{range .Data.Stages}}
+        <li>
+          <span class="stage-state{{if .Open}} active{{end}}">{{.State}}</span>
+          <strong>{{.Name}}</strong>
+          <span class="admin-stage-note">{{.Description}}</span>
+        </li>
+        {{end}}
+      </ul>
+    </section>
+
+    <section class="admin-section" aria-labelledby="admin-totals-heading">
+      <h2 id="admin-totals-heading">概览</h2>
+      <dl class="admin-totals">
+        <div><dt>参与成员</dt><dd>{{.Data.Totals.Members}}</dd></div>
+        <div><dt>被提名作品</dt><dd>{{.Data.Totals.Works}}</dd></div>
+        <div><dt>提名条目</dt><dd>{{.Data.Totals.Nominations}}</dd></div>
+      </dl>
+    </section>
+
+    <section class="admin-section" aria-labelledby="admin-works-heading">
+      <div class="admin-section-head">
+        <h2 id="admin-works-heading">提名作品</h2>
+        <a class="button outline compact" href="/api/admin/export.csv?kind=works" download>导出 CSV</a>
+      </div>
+      {{if .Data.Works}}
+      <ul class="admin-posters">
+        {{range .Data.Works}}
+        <li class="admin-poster{{if not .CoverURL}} is-blank{{end}}">
+          {{if .CoverURL}}<img class="admin-poster-art" src="{{.CoverURL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}
+          <span class="admin-poster-shade" aria-hidden="true"></span>
+          <span class="admin-poster-count"><strong>{{.Nominations}}</strong> 人提名</span>
+          <span class="admin-poster-copy">
+            <span class="admin-poster-source"><i aria-hidden="true"></i>{{if eq .Source "bangumi"}}Bangumi{{else}}VNDB{{end}} · {{.SourceID}}</span>
+            <span class="admin-poster-title">{{.Title}}</span>
+          </span>
+          <a class="admin-poster-link" href="{{.SourceURL}}" target="_blank" rel="noopener noreferrer" aria-label="打开《{{.Title}}》的来源页面"></a>
+        </li>
+        {{end}}
+      </ul>
+      {{else}}
+      <p class="admin-empty">还没有任何提名。</p>
+      {{end}}
+    </section>
+
+    <section class="admin-section" aria-labelledby="admin-members-heading">
+      <div class="admin-section-head">
+        <h2 id="admin-members-heading">提名成员</h2>
+        <a class="button outline compact" href="/api/admin/export.csv?kind=members" download>导出 CSV</a>
+      </div>
+      {{if .Data.Members}}
+      <ul class="admin-members">
+        {{range .Data.Members}}
+        <li class="admin-member">
+          <div class="admin-member-head">
+            <span class="admin-member-name">{{.Name}}</span>
+            <span class="admin-member-count"><strong>{{.Count}}</strong> 部</span>
+          </div>
+          {{if .Works}}
+          <ul class="admin-member-works">
+            {{range .Works}}
+            <li class="admin-thumb{{if not .CoverURL}} is-blank{{end}}" title="{{.Title}}">
+              {{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}
+              <span class="admin-thumb-title">{{.Title}}</span>
+            </li>
+            {{end}}
+          </ul>
+          {{else}}
+          <p class="admin-member-empty">还没有提名作品</p>
+          {{end}}
+        </li>
+        {{end}}
+      </ul>
+      {{else}}
+      <p class="admin-empty">还没有成员登录过。</p>
+      {{end}}
+    </section>
+  </main>
+
+  <footer class="site-footer"><span>十二盐器</span><span>盐城工学院视觉小说同好会</span></footer>
+</body>
+</html>
